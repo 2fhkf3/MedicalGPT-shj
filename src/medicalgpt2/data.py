@@ -5,7 +5,7 @@ from typing import Dict, Iterable, List, Sequence
 import torch
 from torch.utils.data import Dataset
 
-
+# 把原始数据里的角色名规范化，方便后面统一处理成模型可训练的对话格式。
 ROLE_MAP = {
     "human": "user",
     "user": "user",
@@ -14,26 +14,27 @@ ROLE_MAP = {
     "system": "system",
 }
 
-
+# 从一个 .jsonl 文件，或者一个文件夹里的所有 .jsonl 文件中读取训练数据，并把每一行 JSON 转成 Python 字典列表。
 def load_jsonl(path_or_dir: str) -> List[Dict]:
     """Load one jsonl file or all jsonl files in a directory."""
     path = Path(path_or_dir)
-    if path.is_dir():
+    if path.is_dir():#判断是不是文件夹
+        # 把某个文件夹下所有 jsonl 文件找出来，并按名字排好序。
         files = sorted(path.glob("*.jsonl"))
     else:
         files = [path]
 
     records: List[Dict] = []
     for file in files:
-        if not file.exists():
+        if not file.exists():#看文件存不存在
             raise FileNotFoundError(f"Data file not found: {file}")
-        with file.open("r", encoding="utf-8") as f:
+        with file.open("r", encoding="utf-8") as f:#打开文件
             for line_no, line in enumerate(f, start=1):
-                line = line.strip()
+                line = line.strip()#去掉每行前后的空格和换行
                 if not line:
                     continue
                 try:
-                    records.append(json.loads(line))
+                    records.append(json.loads(line))#把当前这一行 JSON 文本转成 Python 字典，然后放进 records 列表里。
                 except json.JSONDecodeError as exc:
                     raise ValueError(f"Invalid JSON in {file}:{line_no}") from exc
     return records
